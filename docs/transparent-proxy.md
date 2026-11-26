@@ -12,6 +12,19 @@ work, and it does not require changing the default gateway of the client network
 > [!NOTE]
 > Transparent proxy is Linux-only and requires `CAP_NET_ADMIN` (already added in
 > the sample compose file) as well as the `TPROXY` netfilter module on the host.
+>
+> [!WARNING]
+> GOST must be able to set `IP_TRANSPARENT` on its sockets. On some hosts this is
+> refused inside containers even with `--privileged` (restricted `CAP_NET_ADMIN`
+> or an LSM policy). Start the container with the config below and check the log
+> for `failed to set IP_TRANSPARENT` before relying on it:
+>
+> ```bash
+> docker logs warp 2>&1 | grep IP_TRANSPARENT
+> ```
+>
+> If it fails, run the proxy in the host network namespace
+> (`network_mode: host`) or use the [NAT gateway](nat-gateway.md) mode instead.
 
 ## How it works
 

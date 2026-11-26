@@ -10,4 +10,5 @@ This directory contains advanced usage and configurations of the project. Below 
 - [podman.md](podman.md): Provides information to run the container with Podman.
 - [proxy-mode.md](proxy-mode.md): instructions on how to use the container in WARP's proxy mode.
 - [transparent-proxy.md](transparent-proxy.md): how to transparently proxy TCP and UDP traffic through WARP with GOST v3 `TPROXY` listeners.
+- [troubleshooting.md](troubleshooting.md): build failures caused by DNS, e.g. IPv6-only resolvers on the host.
 - [tun-not-permitted.md](tun-not-permitted.md): Explains the error message `{ err: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }, context: "open tun" }` and how to resolve it.

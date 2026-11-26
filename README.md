@@ -13,15 +13,13 @@ Run official [Cloudflare WARP](https://1.1.1.1/) client in Docker.
 > Since this fork the image ships **GOST v3** ([go-gost/gost](https://github.com/go-gost/gost)), the actively developed successor of `ginuerzh/gost` (v2, maintenance mode). It brings transparent `TPROXY` (TCP/UDP), `tungo` (tun2socks), traffic sniffing and YAML configuration - see [transparent proxy](docs/transparent-proxy.md). Images can still be built with any v2 version by passing `GOST_VERSION` and `GOST_REPO=ginuerzh/gost`.
 
 > [!IMPORTANT]
-> **This fork is not published to a registry yet.** The `caomingjun/warp` image on Docker Hub is still built from the upstream `ginuerzh/gost` (v2). To use GOST v3 you have to build the image yourself (see [build](#build)) and reference it in your compose file:
+> **Prebuilt images with GOST v3 are published on Docker Hub:** [`nakatamodem/warp-docker-v3`](https://hub.docker.com/r/nakatamodem/warp-docker-v3).
 >
-> ```bash
-> git clone https://github.com/nakatam1337/warp-docker-v3.git
-> cd warp-docker-v3
-> docker build --build-arg GOST_VERSION=3.3.3 -t warp-docker-v3:latest .
+> ```yaml
+> image: nakatamodem/warp-docker-v3:latest
 > ```
 >
-> Then replace `image: caomingjun/warp` with `image: warp-docker-v3:latest` in the compose file below.
+> The `caomingjun/warp` image is still built from the upstream repository with GOST v2. You can also [build the image yourself](#build) from this repository.
 
 ## Usage
 
@@ -30,14 +28,14 @@ Run official [Cloudflare WARP](https://1.1.1.1/) client in Docker.
 To run the WARP client in Docker, just write the following content to `docker-compose.yml` and run `docker-compose up -d`.
 
 > [!NOTE]
-> `image: caomingjun/warp` is the upstream image (GOST v2). If you built this fork locally as described above, use `image: warp-docker-v3:latest` instead. The tag can also be pinned, e.g. `warp-docker-v3:2026.8.2115.0-3.3.3`.
+> `image: nakatamodem/warp-docker-v3:latest` is this fork (GOST v3). The tag can be pinned, e.g. `nakatamodem/warp-docker-v3:2026.8.2115.0-3.3.3`. Use `image: caomingjun/warp` only if you want the upstream image with GOST v2.
 
 ```yaml
 version: "3"
 
 services:
   warp:
-    image: caomingjun/warp
+    image: nakatamodem/warp-docker-v3:latest
     container_name: warp
     restart: always
     # add removed rule back (https://github.com/opencontainers/runc/pull/3468)
@@ -101,7 +99,7 @@ You can also use the `latest` tag to use the latest version of the image.
 > You can access the image built by a certain commit by using the tag `{WARP_VERSION}-{GOST_VERSION}-{COMMIT_SHA}`. Not all commits have images built.
 
 > [!NOTE]
-> Not all version combinations are available. Do check [the list of tags in Docker Hub](https://hub.docker.com/r/caomingjun/warp/tags) before you use one. If the version you want is not available, you can [build your own image](#build).
+> Not all version combinations are available. Do check [the list of tags in Docker Hub](https://hub.docker.com/r/nakatamodem/warp-docker-v3/tags) before you use one. If the version you want is not available, you can [build your own image](#build).
 
 #### EXPERIMENTAL: Debian slim variant
 
@@ -118,18 +116,25 @@ The slim variants use a smaller base image (`debian:bookworm-slim`) to reduce im
 You can build the image locally:
 
 ```bash
-docker build --build-arg GOST_VERSION=3.3.3 -t warp-docker-v3:latest .
+docker build --build-arg GOST_VERSION=3.3.3 -t nakatamodem/warp-docker-v3:latest .
 ```
 
 `GOST_VERSION` defaults to the latest GOST release when omitted by the CI workflow; pass `GOST_REPO=ginuerzh/gost` to build with the legacy GOST v2.
+
+> [!TIP]
+> If the build fails with `Temporary failure resolving 'archive.ubuntu.com'` or `Unable to locate package curl`, your containers cannot reach the DNS servers from the host's `/etc/resolv.conf` (common on VPS with IPv6-only resolvers and no IPv6 routing in Docker). Point Docker at IPv4 resolvers in `/etc/docker/daemon.json` and restart the daemon:
+>
+> ```json
+> { "dns": ["1.1.1.1", "1.0.0.1"] }
+> ```
 
 Or use Github Actions to build the image for you:
 
 1. Fork this repository.
 2. Create necessary variables and secrets in the repository settings:
    1. variable `REGISTRY`: for example, `docker.io` (Docker Hub)
-   2. variable `IMAGE_NAME`: for example, `caomingjun/warp`
-   3. variable `DOCKER_USERNAME`: for example, `caomingjun`
+   2. variable `IMAGE_NAME`: for example, `nakatamodem/warp-docker-v3`
+   3. variable `DOCKER_USERNAME`: for example, `nakatamodem`
    4. secret `DOCKER_PASSWORD`: generate a token in Docker Hub and fill in the token
 3. Manually trigger the workflow `Build and push image` in the Actions tab.
 
