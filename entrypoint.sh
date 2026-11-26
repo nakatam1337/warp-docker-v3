@@ -76,4 +76,7 @@ if [ -n "$WARP_ENABLE_NAT" ]; then
 fi
 
 # start the proxy
-gost $GOST_ARGS
+if [ -n "$GOST_CONFIG" ]; then
+    exec gost -C "$GOST_CONFIG"
+fi
+exec gost $GOST_ARGS

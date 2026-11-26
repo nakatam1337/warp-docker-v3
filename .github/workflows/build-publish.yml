@@ -34,7 +34,8 @@ jobs:
         id: get-gost-version
         run: |
           if [ -z "${{ github.event.inputs.GOST_VERSION }}" ]; then
-            echo "GOST_VERSION=$(curl -H 'authorization: Bearer ${{ secrets.GITHUB_TOKEN }}' -s https://api.github.com/repos/ginuerzh/gost/releases/latest | jq -r '.tag_name' | cut -c 2-)" >> "$GITHUB_OUTPUT"
+            # GOST v3 lives in go-gost/gost, the ginuerzh/gost repository is the legacy v2 one.
+            echo "GOST_VERSION=$(curl -H 'authorization: Bearer ${{ secrets.GITHUB_TOKEN }}' -s https://api.github.com/repos/go-gost/gost/releases/latest | jq -r 'if (.tag_name // "") == "" then empty else .tag_name | ltrimstr("v") end')" >> "$GITHUB_OUTPUT"
           else
             echo "GOST_VERSION=${{ github.event.inputs.GOST_VERSION }}" >> "$GITHUB_OUTPUT"
           fi
