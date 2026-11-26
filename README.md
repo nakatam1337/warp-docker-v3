@@ -12,11 +12,25 @@ Run official [Cloudflare WARP](https://1.1.1.1/) client in Docker.
 > [!TIP]
 > Since this fork the image ships **GOST v3** ([go-gost/gost](https://github.com/go-gost/gost)), the actively developed successor of `ginuerzh/gost` (v2, maintenance mode). It brings transparent `TPROXY` (TCP/UDP), `tungo` (tun2socks), traffic sniffing and YAML configuration - see [transparent proxy](docs/transparent-proxy.md). Images can still be built with any v2 version by passing `GOST_VERSION` and `GOST_REPO=ginuerzh/gost`.
 
+> [!IMPORTANT]
+> **This fork is not published to a registry yet.** The `caomingjun/warp` image on Docker Hub is still built from the upstream `ginuerzh/gost` (v2). To use GOST v3 you have to build the image yourself (see [build](#build)) and reference it in your compose file:
+>
+> ```bash
+> git clone https://github.com/nakatam1337/warp-docker-v3.git
+> cd warp-docker-v3
+> docker build --build-arg GOST_VERSION=3.3.3 -t warp-docker-v3:latest .
+> ```
+>
+> Then replace `image: caomingjun/warp` with `image: warp-docker-v3:latest` in the compose file below.
+
 ## Usage
 
 ### Start the container
 
 To run the WARP client in Docker, just write the following content to `docker-compose.yml` and run `docker-compose up -d`.
+
+> [!NOTE]
+> `image: caomingjun/warp` is the upstream image (GOST v2). If you built this fork locally as described above, use `image: warp-docker-v3:latest` instead. The tag can also be pinned, e.g. `warp-docker-v3:2026.8.2115.0-3.3.3`.
 
 ```yaml
 version: "3"
@@ -101,7 +115,15 @@ The slim variants use a smaller base image (`debian:bookworm-slim`) to reduce im
 
 ## Build
 
-You can use Github Actions to build the image yourself.
+You can build the image locally:
+
+```bash
+docker build --build-arg GOST_VERSION=3.3.3 -t warp-docker-v3:latest .
+```
+
+`GOST_VERSION` defaults to the latest GOST release when omitted by the CI workflow; pass `GOST_REPO=ginuerzh/gost` to build with the legacy GOST v2.
+
+Or use Github Actions to build the image for you:
 
 1. Fork this repository.
 2. Create necessary variables and secrets in the repository settings:
