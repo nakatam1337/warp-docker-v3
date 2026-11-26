@@ -27,13 +27,17 @@ RUN set -eux; \
       *) echo "Unsupported architecture: ${ARCH}"; exit 1 ;; \
     esac; \
     echo "Building for ${ARCH} with GOST ${GOST_VERSION} from ${GOST_REPO}"; \
+    # Prefer IPv4 for downloads: the Docker builder has no IPv6 route and the
+    # official images' mirrors are IPv6-only in their DNS answers.
+    printf 'Acquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/99force-ipv4; \
     apt-get update; \
     apt-get upgrade -y; \
     apt-get install -y curl gnupg lsb-release sudo jq ipcalc; \
-    curl https://pkg.cloudflareclient.com/pubkey.gpg | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg; \
+    curl -4fsSL https://pkg.cloudflareclient.com/pubkey.gpg | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg; \
     echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/cloudflare-client.list; \
     apt-get update; \
     apt-get install -y cloudflare-warp; \
+    rm -f /etc/apt/apt.conf.d/99force-ipv4; \
     apt-get clean; \
     apt-get autoremove -y; \
     MAJOR_VERSION=$(echo ${GOST_VERSION} | cut -d. -f1); \
@@ -48,7 +52,7 @@ RUN set -eux; \
       FILE_NAME="gost-linux-${ARCH}-${GOST_VERSION}.gz"; \
     fi; \
     echo "File name: ${FILE_NAME}"; \
-    curl -fsSL -o /tmp/${FILE_NAME} https://github.com/${GOST_REPO}/releases/download/v${GOST_VERSION}/${FILE_NAME}; \
+    curl -4fsSL -o /tmp/${FILE_NAME} https://github.com/${GOST_REPO}/releases/download/v${GOST_VERSION}/${FILE_NAME}; \
     case "${FILE_NAME}" in \
       *.tar.gz) tar -xzf /tmp/${FILE_NAME} -C /tmp gost ;; \
       *.gz) gunzip /tmp/${FILE_NAME}; mv /tmp/${FILE_NAME%.gz} /tmp/gost ;; \
