@@ -59,20 +59,44 @@ if [ -n "$WARP_ENABLE_NAT" ]; then
     sleep "$WARP_SLEEP"
 
     # enable NAT
-    echo "[NAT] Enabling NAT..."
-    sudo nft add table ip nat
-    sudo nft add chain ip nat WARP_NAT { type nat hook postrouting priority 100 \; }
-    sudo nft add rule ip nat WARP_NAT oifname "CloudflareWARP" masquerade
-    sudo nft add table ip mangle
-    sudo nft add chain ip mangle forward { type filter hook forward priority mangle \; }
-    sudo nft add rule ip mangle forward tcp flags syn tcp option maxseg size set rt mtu
+    #
+    # The rules must match the tunnel *interface* on the host (`CloudflareWARP`
+    # inside this container's netns is the host side of the tunnel's veth pair,
+    # %i), NOT the tunnel-owned address space. Every WARP registration shares
+    # 172.16.0.2/32 + the WARP anycast routes, so when several warp containers
+    # run on one host, `oifname "CloudflareWARP"` matches traffic of *all*
+    # containers (rule compilation uses the current xfrm interface list, not a
+    # per-container identity), and the host then masquerades it onto the wrong
+    # tunnel. Matching on the host interface name keeps each container isolated,
+    # and if the interface is renamed it degenerates to "no NAT" (fail closed)
+    # instead of "leak via another WARP registration".
+    #
+    # The interface name is overridable with WARP_NAT_IFACE (accepts nft
+    # wildcards, e.g. "veth*").
+    WARP_NAT_IFACE="${WARP_NAT_IFACE:-CloudflareWARP}"
+    echo "[NAT] Enabling NAT on interface '${WARP_NAT_IFACE}'..."
 
-    sudo nft add table ip6 nat
-    sudo nft add chain ip6 nat WARP_NAT { type nat hook postrouting priority 100 \; }
-    sudo nft add rule ip6 nat WARP_NAT oifname "CloudflareWARP" masquerade
-    sudo nft add table ip6 mangle
-    sudo nft add chain ip6 mangle forward { type filter hook forward priority mangle \; }
-    sudo nft add rule ip6 mangle forward tcp flags syn tcp option maxseg size set rt mtu
+    render_nft_ruleset() {
+        local family="$1" iface="$2"
+        cat <<RULESET
+table ${family} nat {
+    chain WARP_NAT {
+        type nat hook postrouting priority 100; policy accept;
+        oifname "${iface}" masquerade
+    }
+}
+table ${family} mangle {
+    chain WARP_MANGLE {
+        type filter hook forward priority mangle; policy accept;
+        tcp flags syn tcp option maxseg size set rt mtu
+    }
+}
+RULESET
+    }
+
+    # Apply IPv4 and IPv6 in a single transaction so a failure leaves no
+    # half-applied state.
+    { render_nft_ruleset ip  "$WARP_NAT_IFACE"; render_nft_ruleset ip6 "$WARP_NAT_IFACE"; } | sudo nft -f -
 fi
 
 # start the proxy

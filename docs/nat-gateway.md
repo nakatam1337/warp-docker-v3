@@ -4,6 +4,10 @@ Instead of using a SOCKS5 proxy, you can also route your traffic to `warp-docker
 
 ![Use warp-docker as a NAT gateway](images/nat-gateway-tldr.png)
 
+> [!IMPORTANT]
+> **Run one NAT-mode container per host, or keep the interface-name match.**
+> NAT mode masquerades the traffic of the host interface that carries this container's WARP tunnel (default `CloudflareWARP`, see `WARP_NAT_IFACE`). It deliberately does **not** match on tunnel-owned addresses: every WARP registration shares `172.16.0.2/32`, so a rule like `oifname "CloudflareWARP"` from any other warp container on the same host would otherwise also match this container's traffic, and the host would send one container's packets into another container's tunnel.
+
 ## Steps
 - Turn on nat by set `WARP_ENABLE_NAT=1`.
     
@@ -70,7 +74,7 @@ version: "3"
 
 services:
   warp:
-    image: caomingjun/warp
+    image: nakatamodem/warp-docker-v3:latest
     container_name: warp
     restart: always
     device_cgroup_rules:

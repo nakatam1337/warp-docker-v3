@@ -84,8 +84,12 @@ You can configure the container through the following environment variables:
 - `REGISTER_WHEN_MDM_EXISTS`: If set, will register consumer account (WARP or WARP+, in contrast to Zero Trust) even when `mdm.xml` exists. You usually don't need this, as `mdm.xml` are usually used for Zero Trust. However, some users may want to adjust advanced settings in `mdm.xml` while still using consumer account.
 - `BETA_FIX_HOST_CONNECTIVITY`: If set, will add checks for host connectivity into healthchecks and automatically fix it if necessary. See [host connectivity issue](docs/host-connectivity.md) for more information.
 - `WARP_ENABLE_NAT`: If set, will work as warp mode and turn NAT on. You can route L3 traffic through `warp-docker` to Warp. See [nat gateway](docs/nat-gateway.md) for more information.
+- `WARP_NAT_IFACE`: (NAT mode only) Name of the host interface whose traffic is masqueraded onto this container's WARP tunnel. Defaults to `CloudflareWARP`, which is the per-container name Docker assigns to the host side of the tunnel (`veth`-pair / `%i`). nft wildcards are allowed (e.g. `veth*`). Keep the default unless your runtime renames the interface: matching the *address space* instead makes containers on one host masquerade onto each other's WARP tunnel (see the note below).
 
 Data persistence: Use the host volume `./data` to persist the data of the WARP client. You can change the location of this directory or use other types of volumes. If you modify the `WARP_LICENSE_KEY`, please delete the `./data` directory so that the client can detect and register again.
+
+> [!IMPORTANT]
+> **Every WARP registration uses the same client address `172.16.0.2/32` and the same WARP anycast routes.** nft rules that match on tunnel-owned addresses (e.g. `172.16.0.0/12`) do not identify a container, they match traffic from **all** warp containers on the host. With two or more NAT-mode containers on one host, a shared `oifname "CloudflareWARP"` rule makes the host masquerade one container's traffic onto another container's tunnel (traffic then enters WARP twice and can leak onto the other registration). Since this fork the NAT rules match the host-side interface name instead (see `WARP_NAT_IFACE`), which keeps containers isolated.
 
 For advanced usage or configurations, see [documentation](docs/README.md).
 
