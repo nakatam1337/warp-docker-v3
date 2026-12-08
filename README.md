@@ -23,39 +23,28 @@ Run official [Cloudflare WARP](https://1.1.1.1/) client in Docker.
 
 ## Usage
 
-### Start the container
+### Option 1: Use prebuilt image (recommended)
 
-Build the image locally from this repository (no remote image is pulled), then run it with Compose:
-
-```bash
-docker compose build
-docker compose up -d
-```
+Pull the prebuilt image from Docker Hub and run it:
 
 ```yaml
-version: "3"
-
+# compose.yaml
 services:
   warp:
-    build:
-      context: .
-    image: nakatamodem/warp-docker-v3:local
+    image: nakatamodem/warp-docker-v3:latest
     container_name: warp
     restart: always
-    # add removed rule back (https://github.com/opencontainers/runc/pull/3468)
     device_cgroup_rules:
       - 'c 10:200 rwm'
     ports:
-      - "1080:1080"
+      - "127.0.0.1:1080:1080"
     environment:
       - WARP_SLEEP=2
       # - WARP_LICENSE_KEY= # optional
       # - WARP_ENABLE_NAT=1 # enable nat
     cap_add:
-      # Docker already have them, these are for podman users
       - MKNOD
       - AUDIT_WRITE
-      # additional required cap for warp, both for podman and docker
       - NET_ADMIN
     sysctls:
       - net.ipv6.conf.all.disable_ipv6=0
@@ -68,8 +57,21 @@ services:
       - ./data:/var/lib/cloudflare-warp
 ```
 
-> [!NOTE]
-> `build: context: .` builds the image from the local `Dockerfile` instead of pulling `nakatamodem/warp-docker-v3:latest` from Docker Hub. The resulting image is tagged `nakatamodem/warp-docker-v3:local`. You can still pull a prebuilt image by replacing `build:` with `image: nakatamodem/warp-docker-v3:latest` (this fork, GOST v3) — see the prebuilt image note below.
+Run with:
+```bash
+docker compose up -d
+```
+
+### Option 2: Build locally
+
+Build the image from this repository, then run it with Compose:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+The local build uses `compose.yaml` with `GOST_VERSION=3.3.3` hardcoded.
 
 Try it out to see if it works:
 
@@ -124,15 +126,20 @@ The slim variants use a smaller base image (`debian:bookworm-slim`) to reduce im
 
 ## Build
 
-You can build the image locally. The default base image is **Debian latest slim** (`debian:slim`); you can override it with the `BASE_IMAGE` build arg:
+You can build the image locally. The default base image is **Ubuntu latest** (`ubuntu:latest`); you can override it with the `BASE_IMAGE` build arg:
 
 ```bash
 docker build --build-arg GOST_VERSION=3.3.3 -t nakatamodem/warp-docker-v3:local .
 # or with a specific base image:
-# docker build --build-arg BASE_IMAGE=debian:bookworm-slim --build-arg GOST_VERSION=3.3.3 -t nakatamodem/warp-docker-v3:local .
+# docker build --build-arg BASE_IMAGE=ubuntu:24.04 --build-arg GOST_VERSION=3.3.3 -t nakatamodem/warp-docker-v3:local .
 ```
 
 `GOST_VERSION` defaults to the latest GOST release when omitted by the CI workflow; pass `GOST_REPO=ginuerzh/gost` to build with the legacy GOST v2.
+
+The build is optimized:
+- No `apt-get upgrade` (faster builds)
+- `--no-install-recommends` (smaller image)
+- `ca-certificates` included for HTTPS downloads
 
 > [!TIP]
 > If the build fails with `Temporary failure resolving 'deb.debian.org'` or `Unable to locate package curl`, your containers cannot reach the DNS servers from the host's `/etc/resolv.conf` (common on VPS with IPv6-only resolvers and no IPv6 routing in Docker). Point Docker at IPv4 resolvers in `/etc/docker/daemon.json` and restart the daemon:
