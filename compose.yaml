@@ -1,9 +1,9 @@
-version: "3"
-
 services:
   warp:
     build:
       context: .
+      args:
+        GOST_VERSION: "3.3.3"
     image: nakatamodem/warp-docker-v3:local
     container_name: warp
     restart: always
@@ -11,7 +11,7 @@ services:
     device_cgroup_rules:
       - 'c 10:200 rwm'
     ports:
-      - "1080:1080"
+      - "127.0.0.1:1080:1080"
     environment:
       - WARP_SLEEP=2
       # - WARP_LICENSE_KEY= # optional

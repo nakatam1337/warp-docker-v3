@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=debian:slim
+ARG BASE_IMAGE=ubuntu:latest
 
 FROM ${BASE_IMAGE}
 
@@ -31,15 +31,16 @@ RUN set -eux; \
     # official images' mirrors are IPv6-only in their DNS answers.
     printf 'Acquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/99force-ipv4; \
     apt-get update; \
-    apt-get upgrade -y; \
-    apt-get install -y curl gnupg lsb-release sudo jq ipcalc; \
+    # Install deps without recommends, skip upgrade to speed up build
+    apt-get install -y --no-install-recommends curl gnupg lsb-release sudo jq ipcalc ca-certificates; \
     curl -4fsSL https://pkg.cloudflareclient.com/pubkey.gpg | gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg; \
     echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/cloudflare-client.list; \
     apt-get update; \
-    apt-get install -y cloudflare-warp; \
+    apt-get install -y --no-install-recommends cloudflare-warp; \
     rm -f /etc/apt/apt.conf.d/99force-ipv4; \
     apt-get clean; \
     apt-get autoremove -y; \
+    rm -rf /var/lib/apt/lists/*; \
     MAJOR_VERSION=$(echo ${GOST_VERSION} | cut -d. -f1); \
     MINOR_VERSION=$(echo ${GOST_VERSION} | cut -d. -f2); \
     # GOST v3 (go-gost/gost) ships gost_<ver>_linux_<arch>.tar.gz with a statically linked `gost` inside.
