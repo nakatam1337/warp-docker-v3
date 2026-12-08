@@ -1,6 +1,6 @@
 # Build troubleshooting
 
-## `Temporary failure resolving 'archive.ubuntu.com'` / `Unable to locate package curl`
+## `Temporary failure resolving 'deb.debian.org'` / `Unable to locate package curl`
 
 Docker copies the host's `/etc/resolv.conf` into the build and runtime
 containers. On many VPS the host only has **IPv6 nameservers** (for example
@@ -11,7 +11,7 @@ You can verify it with a throwaway container:
 
 ```bash
 # empty output = DNS is broken inside containers
-docker run --rm alpine:3.20 getent ahostsv4 archive.ubuntu.com
+docker run --rm alpine:3.20 getent ahostsv4 deb.debian.org
 ```
 
 Fix it on the Docker daemon instead of the (often immutable) host
